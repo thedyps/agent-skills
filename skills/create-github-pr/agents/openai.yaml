@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create GitHub PR"
+  short_description: "Validate scoped changes and publish a pull request"
+  default_prompt: "Use $create-github-pr to validate the intended changes and open a GitHub PR."

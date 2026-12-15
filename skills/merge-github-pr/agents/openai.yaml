@@ -1,0 +1,4 @@
+interface:
+  display_name: "Merge GitHub PR"
+  short_description: "Check review evidence and squash the authorized PR"
+  default_prompt: "Use $merge-github-pr to check whether this PR is ready and report any blockers without merging."

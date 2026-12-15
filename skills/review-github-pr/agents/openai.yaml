@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review GitHub PR"
+  short_description: "Review a PR or local diff and return a private verdict"
+  default_prompt: "Use $review-github-pr for a read-only review of the current changes."
