@@ -1,0 +1,3 @@
+__pycache__/
+/skills/mssql-onprem/**/*.json.gpg
+/skills/mssql-onprem/**/connections.json

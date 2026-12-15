@@ -1,0 +1,4 @@
+interface:
+  display_name: "SQL Server On-Premises"
+  short_description: "암호화 프로필과 sqlcmd로 SQL Server 쿼리 실행"
+  default_prompt: "$mssql-onprem 스킬로 선택한 프로필의 데이터베이스에서 테이블 구조를 확인해 줘."

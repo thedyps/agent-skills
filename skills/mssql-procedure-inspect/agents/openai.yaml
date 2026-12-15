@@ -1,0 +1,4 @@
+interface:
+  display_name: "SQL Server Procedure Inspector"
+  short_description: "저장 프로시저의 이름·본문 검색과 매개변수·결과 확인"
+  default_prompt: "$mssql-procedure-inspect 스킬로 저장 프로시저를 찾아 입력값과 결과 컬럼을 정리해 줘."

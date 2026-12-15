@@ -1,0 +1,8 @@
+{
+  "host": "db.example.invalid",
+  "port": 1433,
+  "database": "SampleApp",
+  "username": "sample_reader",
+  "password": "",
+  "trust_server_certificate": false
+}
