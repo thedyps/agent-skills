@@ -5,7 +5,7 @@ description: "SQL Server 저장 프로시저를 이름·본문으로 검색하�
 
 # SQL Server 저장 프로시저 검색과 분석
 
-설치된 `mssql-onprem`의 대상 확인 절차와 `scripts/mssql.py`를 사용한다. 두 스킬을 따로 설치한 경우 각 스킬의 실제 설치 경로를 기준으로 명령을 구성한다. 연결 도구가 없으면 `mssql-onprem` 설치와 README의 초기 설정을 안내한다. 모든 조사는 메타데이터 조회로 한정한다.
+[mssql-onprem](../mssql-onprem/SKILL.md)의 대상 확인 절차에 따라 `node scripts/mssql.mjs status PROFILE`이 `READY`인 경우에만 진행한다. 두 스킬을 따로 설치한 경우 각 스킬의 실제 설치 경로를 기준으로 명령을 구성한다. 연결 도구가 없으면 `mssql-onprem` 설치와 README의 초기 설정을 안내한다. 모든 조사는 메타데이터 조회로 한정한다.
 
 ## 대상 식별
 
@@ -15,13 +15,11 @@ description: "SQL Server 저장 프로시저를 이름·본문으로 검색하�
 
 ## 검색
 
-아래 예시의 `client`는 접속 스크립트 파일, `queries`는 이 스킬의 쿼리 디렉터리 경로다. 두 스킬이 같은 상위 폴더에 설치된 경우 그 폴더에서 실행할 수 있다. 사용자 값은 셸에서 하나의 인자로 안전하게 넘긴다.
+두 스킬이 설치된 상위 폴더에서 실행한다. 아래 명령은 PowerShell과 Bash, Zsh에서 공통으로 사용할 수 있다. 사용자 값은 셸에서 하나의 인자로 안전하게 넘긴다.
 
-```bash
-client=mssql-onprem/scripts/mssql.py
-queries=mssql-procedure-inspect/queries
-python3 "$client" query dev -d SampleApp -i "$queries/find.sql" --param term=GetOrder
-python3 "$client" query dev -d SampleApp -i "$queries/find-in-source.sql" --param term=OrderItems
+```sh
+node mssql-onprem/scripts/mssql.mjs query dev -d SampleApp -i mssql-procedure-inspect/queries/find.sql --param term=GetOrder
+node mssql-onprem/scripts/mssql.mjs query dev -d SampleApp -i mssql-procedure-inspect/queries/find-in-source.sql --param term=OrderItems
 ```
 
 - 이름 검색에는 [find.sql](queries/find.sql)을 사용한다. 정확히 일치하는 이름이 먼저 나온다. 부분 일치는 후보로 제시한다. 동명 프로시저가 있으면 스키마까지 확인한 후 상세 조회한다.
@@ -30,9 +28,9 @@ python3 "$client" query dev -d SampleApp -i "$queries/find-in-source.sql" --para
 
 ## 상세 조회
 
-```bash
-python3 "$client" query dev -d SampleApp -i "$queries/inspect.sql" --param schema=sales --param name=GetOrder
-python3 "$client" query dev -d SampleApp -i "$queries/definition.sql" --param schema=sales --param name=GetOrder --full
+```sh
+node mssql-onprem/scripts/mssql.mjs query dev -d SampleApp -i mssql-procedure-inspect/queries/inspect.sql --param schema=sales --param name=GetOrder
+node mssql-onprem/scripts/mssql.mjs query dev -d SampleApp -i mssql-procedure-inspect/queries/definition.sql --param schema=sales --param name=GetOrder --full
 ```
 
 1. [inspect.sql](queries/inspect.sql)에서 스키마와 이름으로 대상을 확정한다. 파라미터는 선언 순서대로 타입, 길이, 정밀도·소수 자릿수, OUTPUT, READONLY를 필요한 만큼 정리한다. `max_length_bytes`는 바이트 수다. `-1`은 MAX이고 `nvarchar`와 `nchar`의 선언 길이는 바이트 수의 절반이다.

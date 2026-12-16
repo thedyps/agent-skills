@@ -1,3 +1,5 @@
 __pycache__/
+node_modules/
 /skills/mssql-onprem/**/*.json.gpg
 /skills/mssql-onprem/**/connections.json
+/skills/mssql-onprem/**/profile-*.store

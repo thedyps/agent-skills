@@ -1,35 +1,38 @@
-# 쿼리 실행
+# sqlcmd로 쿼리 실행
 
-아래는 스킬 디렉터리에서 실행하는 예시다. `dev`, `SampleApp`은 실제 요청의 프로필과 DB로 바꾼다. 다른 디렉터리에서 실행할 때는 스크립트 경로와 SQL 파일 경로를 각각 지정한다.
+`mssql-onprem` 설치 폴더에서 실행합니다. 별칭과 DB는 실제 요청에 맞추고 공백이 포함된 경로는 따옴표로 묶습니다. 아래 명령은 PowerShell, Bash, Zsh에서 공통으로 사용할 수 있습니다.
 
-```bash
-python3 scripts/mssql.py test dev
-python3 scripts/mssql.py query dev "SELECT DB_NAME() AS database_name"
-python3 scripts/mssql.py query dev -d SampleApp --file ./report.sql
+```sh
+node scripts/mssql.mjs status dev
+node scripts/mssql.mjs test dev
+node scripts/mssql.mjs query dev "SELECT DB_NAME() AS database_name"
+node scripts/mssql.mjs query dev -d SampleApp --file "./report.sql"
+node scripts/mssql.mjs query dev -d SampleApp --param schema=dbo --param table=Orders "SELECT COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = @schema AND TABLE_NAME = @table ORDER BY ORDINAL_POSITION"
 ```
 
-테이블 목록은 표준 입력으로 조회할 수 있다. 인용된 heredoc은 셸의 변수 확장을 막는다.
+여러 배치는 한 파일이나 표준 입력으로 한 번에 넘깁니다. 한글이 포함된 PowerShell 스크립트는 파이프의 인코딩 영향을 피하도록 UTF-8 파일과 `--file`을 사용하세요.
 
-```bash
-python3 scripts/mssql.py query dev -d SampleApp <<'SQL'
+```sh
+node scripts/mssql.mjs query dev -d SampleApp <<'SQL'
 SET NOCOUNT ON;
 SELECT TOP (100) TABLE_SCHEMA, TABLE_NAME
 FROM INFORMATION_SCHEMA.TABLES
 WHERE TABLE_TYPE = 'BASE TABLE'
 ORDER BY TABLE_SCHEMA, TABLE_NAME;
+GO
+SELECT DB_NAME();
 SQL
 ```
 
-컬럼을 조회할 때는 스키마와 테이블을 함께 지정한다.
+위 heredoc은 Bash와 Zsh 예시입니다. PowerShell에서는 다음처럼 사용할 수 있습니다.
 
-```bash
-python3 scripts/mssql.py query dev -d SampleApp --param schema=dbo --param table=Orders <<'SQL'
+```powershell
+@'
 SET NOCOUNT ON;
-SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE
-FROM INFORMATION_SCHEMA.COLUMNS
-WHERE TABLE_SCHEMA = @schema AND TABLE_NAME = @table
-ORDER BY ORDINAL_POSITION;
-SQL
+SELECT DB_NAME();
+GO
+SELECT @@VERSION;
+'@ | node scripts/mssql.mjs query dev -d SampleApp
 ```
 
 - `--param name=value`는 작은따옴표를 이스케이프해 첫 배치 앞에 `DECLARE @name nvarchar(max)`를 추가한다. 한 줄 문자열 값에 사용한다. 객체 식별자나 SQL 구문을 삽입하는 기능은 없다.

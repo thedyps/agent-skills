@@ -1,0 +1,12 @@
+{
+  "name": "mssql-onprem",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs"
+  },
+  "engines": { "node": ">=22.20.0" },
+  "dependencies": {
+    "@napi-rs/keyring": "2.1.3"
+  }
+}
