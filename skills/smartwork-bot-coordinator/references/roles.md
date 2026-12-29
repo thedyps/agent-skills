@@ -1,6 +1,9 @@
 # 워커 지시서 구성
 
-아래 공통 문구와 필요한 역할 하나만 복사하고, 대괄호를 실제 작업 내용으로 대체한다. 미확정 사항은 질문으로 남긴다.
+아래 공통 문구와 필요한 역할 지시문을 복사하고, 대괄호를 실제 작업 내용으로 대체한다. 미확정 사항은 질문으로 남긴다. 프로젝트 및 영역 개발 규칙은 루트 `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md`를 따르게 하고 여기 중복 작성하지 않는다.
+
+- 단독 구현(BE 단독 또는 FE 단독): `공통` + `Developer · antigravity` + 해당 영역(`Backend` 또는 `Frontend`) 지시문
+- 병렬 구현(BE + FE 동시 개발): `공통` + `Developer · antigravity` + `Backend`·`Frontend` 지시문 모두 포함
 
 ## 공통
 
@@ -10,20 +13,36 @@
 - 소유 파일 [허용 경로], 보호 대상 [기존 변경, 다른 담당자 파일]
 - 검증 [프로젝트에서 확인한 명령 또는 관찰 가능한 결과]
 - CBM은 main 전용 home-dongyul-develop-work-smartwork만 조회한다. 워크트리 인덱싱은 금지한다. Serena가 현재 루트를 가리키는지 확인한다. 사용이 어려우면 현재 소스를 로컬에서 확인하고 한계를 명시한다.
-- 다른 워커 호출, 소유 범위 밖 수정, Git 이력·훅 변경, 외부 게시와 실제 DB 변경을 하지 않는다. 계약 충돌은 조정이 필요한 항목을 적어 Coordinator에게 질문한다.
+- 다른 Orca 워커 호출(단, Developer 역할에 명시적으로 허용된 내부 서브에이전트 제외), 소유 범위 밖 수정, Git 이력·훅 변경, 외부 게시와 실제 DB 변경을 하지 않는다. 계약 충돌은 조정이 필요한 항목을 적어 Coordinator에게 질문한다.
 - 한국어로 결과, 변경 파일, 검증 명령·종료 결과·실패 요약, 남은 위험을 반환한다. 미실행 검사는 미실행으로 표시한다.
 
 ## Planner · codex
 
 읽기 전용. 현재 구현과 문서를 비교해 API 계약, 데이터 제약, 인수 조건, 파일 소유권과 검증 방법을 회신한다. 레거시 비교가 필요하면 해당 분석 지침을 활용한다. 계약 문서를 저장소에 만들지 않는다.
 
-## Backend · antigravity
+## Developer · antigravity
 
-backend/ 내부 지정 파일만 수정한다. Kotlin·Spring Boot·MyBatis 기존 패턴을 확인한다. 입력 검증, 권한, 쿼리 경계, DTO 매핑과 회귀 테스트를 맡는다. 프로시저 변경은 명시적 범위에 있을 때만 검토한다. 실제 테스트 명령은 backend/AGENTS.md와 빌드 설정에서 확인한다.
+기능 워크트리의 단일 구현 담당자다.
 
-## Frontend · antigravity
+- **단독 개발 (BE 단독 또는 FE 단독)**: 내부 서브에이전트를 만들지 않고 직접 구현한다. 전달받은 영역 지시문과 영역 `AGENTS.md`를 따른다.
+- **병렬 개발 (BE + FE 동시 개발)**: 부모로서 API 계약, 공유 파일, 통합 검증을 담당하고 아래 규칙으로 내부 서브에이전트 2개를 병렬 실행한다.
+  - `define_subagent`로 Backend와 Frontend 역할을 정의한다. 같은 세션에 기존 역할 정의가 있으면 재사용한다. 쓰기와 MCP 접근(`EnableWriteTools: true`, `EnableMCPTools: true`)은 허용하고, 추가 서브에이전트 생성(`EnableSubagentTools: false`)은 금지한다.
+  - `invoke_subagent`로 Backend와 Frontend를 병렬 실행한다. `Workspace`와 `Model`은 모두 `inherit`을 사용한다.
+  - 각 Subagent 지시문에는 아래 해당 영역 지시문, 확정된 API 계약, 소유 경로, 검증 조건을 포함한다.
+  - 완료 보고에 각 Subagent의 `Conversation ID`를 반드시 함께 반환한다.
+- **리뷰 반영 및 재호출**: 단독 개발이었다면 직접 수정한다. 병렬 개발이었다면 기록된 Subagent `Conversation ID`에 `send_message`를 우선 사용해 수정을 지시한다. 재개에 실패한 경우에만 동일 역할의 새 Subagent를 생성하고 새 `Conversation ID`를 보고한다.
 
-frontend/ 내부 지정 파일만 수정한다. 기존 React 컴포넌트와 API 클라이언트를 재사용하고 로딩·빈 값·오류·검색 상태를 확인한다. 계약 변경을 임의로 흡수하지 않는다. 테스트와 빌드 명령은 frontend/AGENTS.md 및 package.json에서 확인한다.
+## Backend · antigravity (직접 구현 · Subagent 공용)
+
+`backend/` 내부 지정 파일만 수정한다. 루트 `AGENTS.md`와 `backend/AGENTS.md`를 따른다. Kotlin·Spring Boot·MyBatis 기존 패턴을 확인한다. 입력 검증, 권한, 쿼리 경계, DTO 매핑과 회귀 테스트를 맡는다. 프로시저 변경은 명시적 범위에 있을 때만 검토한다. 실제 테스트 명령은 `backend/AGENTS.md`와 빌드 설정에서 확인한다.
+
+- Subagent 실행 시: `frontend/`와 공유 파일은 수정하지 않는다. 추가 서브에이전트를 생성하지 않는다. 계약 충돌 시 임의 변경하지 말고 부모 Developer에게 보고한다.
+
+## Frontend · antigravity (직접 구현 · Subagent 공용)
+
+`frontend/` 내부 지정 파일만 수정한다. 루트 `AGENTS.md`와 `frontend/AGENTS.md`를 따른다. 기존 React 컴포넌트와 API 클라이언트를 재사용하고 로딩·빈 값·오류·검색 상태를 확인한다. 계약 변경을 임의로 흡수하지 않는다. 테스트와 빌드 명령은 `frontend/AGENTS.md` 및 `package.json`에서 확인한다.
+
+- Subagent 실행 시: `backend/`와 공유 파일은 수정하지 않는다. 추가 서브에이전트를 생성하지 않는다. 계약 충돌 시 임의 변경하지 말고 부모 Developer에게 보고한다.
 
 ## QA · codex
 

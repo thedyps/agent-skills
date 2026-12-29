@@ -15,13 +15,38 @@ Bot 홈이나 기능 대화에서 조율한다. 홈 경로를 저장소로 간�
 
 1. Orca 내장 orchestration 지침과 설치 버전의 도움말을 확인한다. ORCA_CLI_COMMAND가 지정돼 있으면 그 실행 파일을 사용한다. 연결된 smartwork 프로젝트, Fedora WSL 호스트와 준비된 repoId를 확인한다. 사용자 경로 /home/dongyul/develop/work/smartwork와 저장소가 다르거나 모호하면 중단한다. Bot 권한과 새 워커 권한을 따로 확인한다. 권한을 올리지 않는다.
 2. 같은 기능 대화의 기존 항목, Run, 작업 공간과 dispatch를 조회하고 중복 생성하지 않는다. 한 기능에 기능 브랜치와 구현 워크트리 하나를 기본으로 한다. Bot 홈에서 --worktree current를 쓰지 않는다. 새 작업이면 해당 호스트에서 검증된 repoId와 설치본이 지원하는 새 프로젝트 워크트리 방식으로 최초 감독 워커를 시작한다. 기존 기능 워크트리 지정 요청이면 그 공간으로 연결하는 방법을 확인한 뒤에만 시작한다. 호스트, 대상, 브랜치, 경로는 시작 영수증과 워커의 확인 결과로 대조한다.
-3. references/roles.md에서 공통 문구와 필요한 역할 하나를 골라 실제 계약·소유 파일·금지 범위·검증 방법을 채워 Task spec으로 전달한다. 워커가 Bot의 메모리나 Skill을 자동으로 물려받는다고 가정하지 않는다. 새 워크트리 경로는 생성 전 추측하지 말고 프로젝트 정보와 검증 조건을 먼저 전달한다.
+3. `references/roles.md`에서 공통 문구와 필요한 역할 지시문을 골라 실제 계약·소유 파일·금지 범위·검증 방법을 채워 Task spec으로 전달한다. Coordinator Skill과 Bot 메모리는 워커에게 자동 상속된다고 가정하지 않는다. Developer Worker를 호출할 때는 필요한 Backend·Frontend 역할 정의와 아래 하이브리드·병렬·재사용 실행 규칙을 Task spec에 직접 포함한다. 프로젝트 및 영역 개발 규칙은 루트 `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md`를 따르게 하고 중복 작성하지 않는다. 새 워크트리 경로는 생성 전 추측하지 말고 프로젝트 정보와 검증 조건을 먼저 전달한다.
 4. 최초 워커의 첫 지시는 읽기 전용 환경 확인이다. Git 루트, common dir, 브랜치, 기존 변경, 루트와 영역 AGENTS.md, 필요 시 mise 설정과 Serena 경로를 확인하고 보고하게 한다. main/master, detached HEAD, 지침 누락, 다른 저장소, 예상 밖 변경이면 수정 없이 BLOCKED. 생성된 경로와 브랜치를 Coordinator가 확인한 이후에만 구현 지시를 보낸다.
-5. Planner와 Reviewer는 Codex, BE 및 FE는 Antigravity를 희망값으로 둔다. 설치된 Bot 실행 경로가 해당 Agent를 지원하는지 확인한다. 지원하지 않으면 대체 모델을 임의로 선택하지 않는다. 같은 기능 워크트리에 정확히 연결되는 경우에만 후속 워커를 배정한다. 기본은 순차 실행이다. 파일과 테스트 자원이 분리되고 같은 경로 사용이 확인될 때만 병렬화한다. 경로 지정이 불가능하면 별도 워크트리로 분산하지 말고 이유와 대안을 보고한다.
-6. 작업별 Task와 실제 dispatch ID를 기록한다. 상태를 보고하고 턴을 끝내 완료 이벤트를 기다린다. 반복 조회하지 않는다. 보완 요청은 기존 dispatch로 보내고 실제 재사용 여부를 확인한다. 질문은 reply로 처리한다. 실패나 지연이 의심될 때만 개별 실행 기록을 조회한다.
+5. Planner와 Reviewer는 Codex, Developer는 Antigravity를 사용한다. 설치된 Bot 실행 경로가 해당 Agent를 지원하는지 확인하고, 지원하지 않으면 대체 모델을 임의로 선택하지 않는다. 후속 워커는 같은 기능 워크트리에 정확히 연결되는 경우에만 배정하며, 같은 워크트리에 서로 다른 Orca 워커를 동시에 실행하지 않는다(Serena/Kotlin LSP 다중 세션 충돌 및 전체 초기화 실패 방지). 경로 지정이 불가능하면 별도 워크트리로 분산하지 말고 이유와 대안을 보고한다.
+
+## 하이브리드 개발
+
+- 백엔드 단독 작업은 Developer(Antigravity) Worker가 직접 구현한다.
+- 프론트엔드 단독 작업은 Developer(Antigravity) Worker가 직접 구현한다.
+- 백엔드와 프론트엔드의 독립적인 병렬 구현이 필요한 경우, 별도 구현 워커를 추가하지 않고 단일 Developer(Antigravity) Worker 내부에서 서브에이전트 2개를 병렬 실행한다.
+
+## 병렬 개발 (Developer 내부 서브에이전트)
+
+BE + FE 동시 개발 시 Developer Worker의 Task spec에 아래 규칙과 `references/roles.md`의 Backend·Frontend 역할 지시문을 포함한다.
+
+- `define_subagent`로 Backend와 Frontend 역할을 정의한다. 같은 세션에 기존 역할 정의가 있으면 재사용한다.
+- `invoke_subagent`로 두 역할을 병렬 실행한다.
+- `Workspace`와 `Model`은 모두 `inherit`을 사용한다.
+- MCP 접근을 허용해 Serena MCP를 공유하고, 추가 서브에이전트 생성은 금지한다.
+- Backend Subagent는 `backend/`만 담당하고, Frontend Subagent는 `frontend/`만 담당한다.
+- 부모 Developer Worker는 API 계약, 공유 파일, 통합 검증을 담당하고 완료 보고 시 각 Subagent의 Conversation ID를 함께 반환한다.
+
+## 리뷰와 재호출
+
+- 작업별 Task, 부모 Developer Worker의 실제 Dispatch ID, 병렬 개발 시 각 Subagent의 Conversation ID를 기록한다.
+- 상태를 보고하고 턴을 끝내 완료 이벤트를 기다린다. 반복 조회하지 않는다. 질문은 reply로 처리하고, 실패나 지연이 의심될 때만 개별 실행 기록을 조회한다.
+- `worker_done` 수신 후 같은 워크트리에서 다음 워커를 시작하거나 기존 워커를 재오픈하기 전에 반드시 직전 워커에 `orca orchestration worker-release --dispatch '<id>'`를 호출해 프로세스와 `.serena/cache/kotlin.lock`을 즉시 해제하고 응답의 `state=released`를 확인한다. `Keep open` 등으로 `released`가 되지 않으면 강제 종료하지 않고 사용자에게 확인한다.
+- `worker-release`는 대화 맥락과 워크트리를 유지하므로, 리뷰 이후 수정이나 보완 요청은 기록된 Dispatch ID로 `send`해 기존 Developer Worker를 재오픈(`delivery=reopened`)하고 실제 재사용 여부를 확인한다.
+- 단독 개발의 리뷰 반영은 재오픈된 Developer Worker가 직접 수정한다.
+- 병렬 개발의 리뷰 반영은 재오픈된 Developer Worker가 기록된 Subagent의 Conversation ID에 `send_message`를 우선 사용해 기존 컨텍스트를 유지한다. 재개에 실패한 경우에만 동일한 역할의 새 Subagent를 생성하고 새 Conversation ID를 기록한다.
 
 ## 검증과 종료
 
-worker_done은 종료 신호다. 실제 변경 파일, 새 파일, 기존 변경과의 구분, 계약 일치, 테스트 명령과 결과를 확인한다. 독립 리뷰는 구현과 다른 세션에서 동일한 변경을 볼 수 있어야 한다. 미확인 결과를 승인하지 않는다. 수정은 해당 담당자에게 한 번 재요청하고 재검증한다. 계속 실패하면 원인과 남은 선택지를 보고한다.
+worker_done은 종료 신호다. 실제 변경 파일, 새 파일, 기존 변경과의 구분, 계약 일치, 테스트 명령과 결과, 병렬 개발 시 Subagent Conversation ID를 확인한다. 독립 리뷰는 구현과 다른 세션(Codex Reviewer)에서 동일한 변경을 볼 수 있어야 한다. 미확인 결과를 승인하지 않는다. 수정은 기존 담당 Developer Worker(필요 시 기존 Subagent 재호출)에게 재요청하고 재검증한다. 계속 실패하면 원인과 남은 선택지를 보고한다.
 
 기능 대화에 담당자·경로·진척·차단 사항·테스트·승인된 PR 링크를 한국어로 요약한다. 사용자 요청 없이 커밋, 푸시, PR, 병합, DB 실행, 배포, 훅 변경, 워크트리 삭제를 하지 않는다. 기존 필수 검사는 유지한다.
