@@ -42,7 +42,7 @@ BE + FE 동시 개발 시 Developer Worker의 Task spec에 아래 규칙과 `ref
   - 옵션은 `EnableWriteTools: false`, `EnableMCPTools: true`, `EnableSubagentTools: false`, `Workspace: inherit`, `Model: inherit`을 사용한다.
   - Reviewer Subagent에는 `references/roles.md`의 Reviewer 지시문, 확정된 계약, 완료 조건, 변경 파일, 검증 결과를 전달한다.
 - 판정이 `REQUEST_CHANGES`이면 Coordinator를 경유하지 않고 부모 Developer가 즉시 수정(단독 개발은 직접, 병렬 개발은 기존 Backend/Frontend Subagent에 `send_message`)한 뒤, 기존 Reviewer Subagent의 Conversation ID에 `send_message`로 재검토를 요청한다.
-- `APPROVE`가 나오거나 자체 수정 루프 최대 2회를 초과해 미해결(`REQUEST_CHANGES`·`BLOCKED`)일 때만 `worker_done`으로 Coordinator에게 보고한다. 보고에는 최종 리뷰 판정, 지적·수정 이력, Reviewer Subagent의 Conversation ID를 포함한다.
+- `APPROVE`가 나오거나, 환경·권한 문제 등으로 `BLOCKED`가 발생하거나, 자체 수정 루프 최대 2회를 초과해 미해결(`REQUEST_CHANGES`)일 때 `worker_done`으로 Coordinator에게 보고한다. 환경·권한 문제로 `BLOCKED`가 발생하면 우회·재시도하지 않고 즉시 보고한다. 보고에는 최종 리뷰 판정, 지적·수정 이력, Reviewer Subagent의 Conversation ID를 포함한다.
 - 고위험·대규모 변경이거나 사용자가 요청한 경우에만 Coordinator가 `worker-release` 후 별도 외부 Reviewer 워커(Antigravity 우선, 필요 시 Codex)로 최종 독립 리뷰를 추가 수행한다.
 
 ## 워커 해제와 재호출

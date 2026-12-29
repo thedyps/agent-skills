@@ -15,6 +15,7 @@
 - CBM은 main 전용 home-dongyul-develop-work-smartwork만 조회한다. 워크트리 인덱싱은 금지한다. Serena가 현재 루트를 가리키는지 확인한다. 사용이 어려우면 현재 소스를 로컬에서 확인하고 한계를 명시한다.
 - Serena 심볼 검색은 담당 영역(`backend/` 또는 `frontend/`)으로 제한하고 가능한 한 모듈 또는 파일 경로를 명시한다. 경로가 불명확하면 해당 영역에서 `rg`로 후보를 먼저 찾는다. 경로 없는 전체 프로젝트 심볼 검색은 피한다.
 - 다른 Orca 워커 호출(단, Developer 역할에 명시적으로 허용된 내부 서브에이전트 제외), 소유 범위 밖 수정, 승인되지 않은 Git 이력 변경·외부 게시(단, 사용자 승인을 받아 Coordinator가 지시한 커밋·푸시·PR 생성 제외), 훅 변경과 실제 DB 변경을 하지 않는다. 계약 충돌은 조정이 필요한 항목을 적어 Coordinator에게 질문한다.
+- 환경·권한 문제(도구·빌드·테스트 실행 불가, 접근 권한 부족, 잠금 충돌 등)로 진행할 수 없으면 임의 우회나 반복 재시도 없이 즉시 `BLOCKED`로 원인과 필요한 조치를 보고한다.
 - 한국어로 결과, 변경 파일, 검증 명령·종료 결과·실패 요약, 남은 위험을 반환한다. 미실행 검사는 미실행으로 표시한다.
 
 ## Planner · codex
@@ -30,7 +31,7 @@
   - `define_subagent`로 Backend와 Frontend 역할을 정의한다. 같은 세션에 기존 역할 정의가 있으면 재사용한다. 쓰기와 MCP 접근(`EnableWriteTools: true`, `EnableMCPTools: true`)은 허용하고, 추가 서브에이전트 생성(`EnableSubagentTools: false`)은 금지한다.
   - `invoke_subagent`로 Backend와 Frontend를 병렬 실행한다. `Workspace`와 `Model`은 모두 `inherit`을 사용한다.
   - 각 Subagent 지시문에는 아래 해당 영역 지시문, 확정된 API 계약, 소유 경로, 검증 조건을 포함한다.
-- **내부 리뷰 및 수정 루프**: 구현과 검증이 끝나면 읽기 전용 `Reviewer` Subagent(`EnableWriteTools: false`, `EnableMCPTools: true`, `EnableSubagentTools: false`, `Workspace: inherit`, `Model: inherit`)를 새 Conversation으로 호출한다. `REQUEST_CHANGES`면 Coordinator를 경유하지 않고 직접(병렬 개발이면 기존 Backend/Frontend Subagent에 `send_message`) 수정한 뒤 기존 Reviewer Conversation ID에 `send_message`로 재검토를 요청한다(최대 2회 반복). `APPROVE` 또는 최대 횟수 초과 시 최종 리뷰 판정·수정 이력·모든 Subagent(Backend·Frontend·Reviewer)의 `Conversation ID`를 함께 보고한다.
+- **내부 리뷰 및 수정 루프**: 구현과 검증이 끝나면 읽기 전용 `Reviewer` Subagent(`EnableWriteTools: false`, `EnableMCPTools: true`, `EnableSubagentTools: false`, `Workspace: inherit`, `Model: inherit`)를 새 Conversation으로 호출한다. `REQUEST_CHANGES`면 Coordinator를 경유하지 않고 직접(병렬 개발이면 기존 Backend/Frontend Subagent에 `send_message`) 수정한 뒤 기존 Reviewer Conversation ID에 `send_message`로 재검토를 요청한다(최대 2회 반복). `BLOCKED`나 환경·권한 문제가 발생하면 반복하지 않고 즉시 보고한다. `APPROVE`·`BLOCKED` 또는 최대 횟수 초과 시 최종 리뷰 판정·수정 이력·모든 Subagent(Backend·Frontend·Reviewer)의 `Conversation ID`를 함께 보고한다.
 - **외부 리뷰 반영 및 재호출**: 단독 개발이었다면 직접 수정한다. 병렬 개발이었다면 기록된 Subagent `Conversation ID`에 `send_message`를 우선 사용해 수정을 지시한다. 재개에 실패하면 실패 원인을 기록하고 동일 역할의 대체 Subagent를 생성하되, 확정된 API 계약·기존 구현 및 변경 파일·담당 소유 경로·기존 검증 결과·Reviewer 지적 사항·미해결 문제와 남은 작업을 함께 전달한다. 새 `Conversation ID`는 기존 ID와 구분해 보고한다.
 - **커밋·푸시·PR 생성 (승인 후 재오픈 시)**: Coordinator가 사용자 승인 범위를 명시해 요청하면 `create-github-pr` Skill로 커밋·푸시·PR 생성을 수행한다. 기존 구현과 검증 결과를 재사용하고 불필요한 검사를 반복하지 않는다. 완료 보고에 PR URL, 커밋 SHA, 변경 범위, 검증 결과를 반환한다.
 
