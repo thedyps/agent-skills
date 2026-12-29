@@ -30,7 +30,7 @@
   - `invoke_subagent`로 Backend와 Frontend를 병렬 실행한다. `Workspace`와 `Model`은 모두 `inherit`을 사용한다.
   - 각 Subagent 지시문에는 아래 해당 영역 지시문, 확정된 API 계약, 소유 경로, 검증 조건을 포함한다.
   - 완료 보고에 각 Subagent의 `Conversation ID`를 반드시 함께 반환한다.
-- **리뷰 반영 및 재호출**: 단독 개발이었다면 직접 수정한다. 병렬 개발이었다면 기록된 Subagent `Conversation ID`에 `send_message`를 우선 사용해 수정을 지시한다. 재개에 실패한 경우에만 동일 역할의 새 Subagent를 생성하고 새 `Conversation ID`를 보고한다.
+- **리뷰 반영 및 재호출**: 단독 개발이었다면 직접 수정한다. 병렬 개발이었다면 기록된 Subagent `Conversation ID`에 `send_message`를 우선 사용해 수정을 지시한다. 재개에 실패하면 실패 원인을 기록하고 동일 역할의 대체 Subagent를 생성하되, 확정된 API 계약·기존 구현 및 변경 파일·담당 소유 경로·기존 검증 결과·Reviewer 지적 사항·미해결 문제와 남은 작업을 함께 전달한다. 새 `Conversation ID`는 기존 ID와 구분해 보고한다.
 
 ## Backend · antigravity (직접 구현 · Subagent 공용)
 

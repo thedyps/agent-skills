@@ -36,14 +36,19 @@ BE + FE 동시 개발 시 Developer Worker의 Task spec에 아래 규칙과 `ref
 - Backend Subagent는 `backend/`만 담당하고, Frontend Subagent는 `frontend/`만 담당한다.
 - 부모 Developer Worker는 API 계약, 공유 파일, 통합 검증을 담당하고 완료 보고 시 각 Subagent의 Conversation ID를 함께 반환한다.
 
-## 리뷰와 재호출
+## 워커 해제와 재호출
 
-- 작업별 Task, 부모 Developer Worker의 실제 Dispatch ID, 병렬 개발 시 각 Subagent의 Conversation ID를 기록한다.
+- 작업별 Task, 부모 Developer Worker의 실제 Dispatch ID, 병렬 개발 시 각 Subagent의 Conversation ID를 기록한다. Worker 시작 및 재오픈 시 `terminalResource`의 `ownershipState`를 확인한다.
 - 상태를 보고하고 턴을 끝내 완료 이벤트를 기다린다. 반복 조회하지 않는다. 질문은 reply로 처리하고, 실패나 지연이 의심될 때만 개별 실행 기록을 조회한다.
-- `worker_done` 수신 후 같은 워크트리에서 다음 워커를 시작하거나 기존 워커를 재오픈하기 전에 반드시 직전 워커에 `orca orchestration worker-release --dispatch '<id>'`를 호출해 프로세스와 `.serena/cache/kotlin.lock`을 즉시 해제하고 응답의 `state=released`를 확인한다. `Keep open` 등으로 `released`가 되지 않으면 강제 종료하지 않고 사용자에게 확인한다.
-- `worker-release`는 대화 맥락과 워크트리를 유지하므로, 리뷰 이후 수정이나 보완 요청은 기록된 Dispatch ID로 `send`해 기존 Developer Worker를 재오픈(`delivery=reopened`)하고 실제 재사용 여부를 확인한다.
+- `worker_done` 수신 후 같은 워크트리에서 다음 워커를 시작하거나 기존 워커를 재오픈하기 전에 직전 워커의 최신 Dispatch ID로 `orca orchestration worker-release --dispatch '<id>'`를 호출한다. 종료 코드만으로 성공을 판단하지 않는다.
+  - `released` 또는 `already_released`: 실제 Serena 프로세스와 `.serena/cache/kotlin.lock` 해제를 확인한다.
+  - `release_pending`·`release_unknown`: `worker-show`로 상태를 재확인한다.
+  - `retained`: `retainedReason`을 확인한다. `external_terminal` 또는 사용자 유지 설정(`Keep open`)으로 잠금이 유지되면 같은 워크트리의 다음 워커 실행을 보류하고 사용자에게 확인한다. 임의의 `kill`, `pkill`, terminal close를 수행하지 않는다.
+- `worker-release`는 대화 맥락과 워크트리를 유지하므로, 리뷰 이후 수정이나 보완 요청은 최신 Dispatch ID로 `send`해 기존 Developer Worker를 재오픈한다. `send` 응답의 `delivery`, `dispatchId`, `followUpOf`를 확인한다.
+  - 재오픈(`delivery=reopened`) 또는 후속 작업으로 새 `dispatchId`가 발급되면 해당 역할의 최신 Dispatch ID로 갱신하고 최초 Dispatch ID와의 연결 관계(`followUpOf`)를 유지한다. 이후 추가 지시와 `worker-release`는 최신 Dispatch ID를 사용한다.
+  - `delivery=started_fresh`인 경우 기존 대화가 유지됐다고 가정하지 않는다.
 - 단독 개발의 리뷰 반영은 재오픈된 Developer Worker가 직접 수정한다.
-- 병렬 개발의 리뷰 반영은 재오픈된 Developer Worker가 기록된 Subagent의 Conversation ID에 `send_message`를 우선 사용해 기존 컨텍스트를 유지한다. 재개에 실패한 경우에만 동일한 역할의 새 Subagent를 생성하고 새 Conversation ID를 기록한다.
+- 병렬 개발의 리뷰 반영은 재오픈된 Developer Worker가 기록된 Subagent의 Conversation ID에 `send_message`를 우선 사용해 기존 컨텍스트를 유지한다. 재개에 실패하면 실패 원인을 기록하고 동일 역할의 대체 Subagent를 생성하되, 확정된 API 계약·기존 구현 및 변경 파일·담당 소유 경로·기존 검증 결과·Reviewer 지적 사항·미해결 문제와 남은 작업을 인수인계한다. 새 Conversation ID는 기존 ID와 구분해 기록한다.
 
 ## 검증과 종료
 
